@@ -1,45 +1,79 @@
-# CS 341 Game World
+# Project-II-Final-Project
 
-## How to run (Eclipse / IntelliJ / command line)
-- Put `src/*.java` in your source folder, `test/*.java` in a test folder (JUnit 5 on the classpath),
-  and keep the `images/` folder in the **project root** (the working directory).
-- Run `myMain`. The yellow triangle (type A) is selected at start. TAB selects the next object; arrow keys steer it.
-- `images/Type_B_Up.png` was named `Type_B__Up.png` (double underscore) in the files provided - rename if yours differs.
+A Java Swing application for CS 341 (Software Engineering). Four animated shapes move around a canvas, and the user can take control of any one of them.
 
-## Design pattern justification (paste into Canvas)
+| Type | Shape | Moves on its own | When selected (arrow keys) |
+|------|-------|------------------|----------------------------|
+| A | Yellow triangle | Up and down, bouncing off walls | Up / down only |
+| B | Red shape | Wanders up, down, left and right | All four directions |
+| C | Purple triangle | Left and right, bouncing off walls | Left / right only |
+| D | Blue dome | Stays still | All four directions |
 
-I used the **Strategy** pattern as the main pattern and a **Factory** pattern to create objects.
-Each GameObject has to behave differently (bounce up/down, bounce left/right, wander, stay still, or obey the
-keyboard), and an object must switch between its own behavior and user control when the TAB key changes the
-selection. With Strategy, the decision "which way do I go next?" is placed behind the `MovementStrategy`
-interface, and `BounceStrategy`, `WanderStrategy`, `StationaryStrategy` and `UserControlStrategy` each implement it.
-A GameObject simply asks its current strategy for a direction, so selecting or deselecting an object is just a
-matter of choosing a different strategy; no `if (type == ...)` code is needed. The `GameObjectFactory` hides which
-concrete subclass is created, so `myMain` depends only on `GameObject`.
+## Controls
 
-**Encapsulation:** every field is private; position, velocity and selection are changed only through methods
-such as `move`, `steer`, `setSelected` and `setVelocity` (which validates its input), and `GameWorld` returns an
-unmodifiable list. **Inheritance:** `Type_A/B/C/D_GameObject` extend the abstract `GameObject`, which holds all shared
-state and the shared `move` logic (movement, clamping to the world); each subclass only supplies its images, its
-autonomous strategy and the directions the user may use. **Polymorphism:** `GameWorld`, `GameView` and
-`GameController` only use `GameObject` references, and `GameObject` only uses `MovementStrategy` references, so
-new object types or behaviors can be added without changing them. Abstraction is provided by the abstract class
-`GameObject` and the interface `MovementStrategy`. The program follows MVC: `GameWorld`/`GameObject` (model),
-`GameView` (view), `GameController` (controller).
+| Key | Action |
+|-----|--------|
+| **TAB** | Select the next object (A → B → C → D → A) |
+| **Arrow keys** | Move the selected object (hold to move, release to stop) |
 
-## Use cases
-1. **Launch application** - The user starts the program. A window opens with four objects (A, B, C, D). A, B and C
-   start moving on their own; D stays still. The first object (A) is highlighted with a red square.
-2. **Steer the selected object** - The user presses an arrow key. The highlighted object moves in that direction
-   while the key is held and stops when released. Its image changes to face the direction of travel.
-   *Alternate:* a direction the object may not use (e.g. LEFT for A) is ignored.
-3. **Select the next object** - The user presses TAB. The highlight moves to the next object (A→B→C→D→A). The
-   previously selected object returns to its own autonomous behavior.
-4. **Reach a wall** - An autonomous object reverses (A, C) or chooses a new direction (B). A user-controlled object
-   simply stops at the wall.
-5. **Close application** - The user closes the window and the program exits.
+The selected object is outlined with a red square. When an object loses the highlight it goes back to its own behavior. Objects stop at the window edges.
 
-## UML class diagram (Mermaid - paste into mermaid.live or draw.io and export)
+## Requirements
+
+- Java 8 or newer (developed on Java 21)
+- JUnit 5 to run the tests (included in Eclipse and IntelliJ)
+
+## Project layout
+
+```
+Project-II-Final-Project/
+├── src/        application code
+├── test/       JUnit 5 tests
+├── images/     the provided .png files (must stay in the project root)
+├── .project, .classpath    Eclipse project files
+└── README.md
+```
+
+## Running
+
+**Eclipse:** File → Import → General → Existing Projects into Workspace, select the `Project-II-Final-Project` folder, then run `myMain`.
+
+**Command line** (from the project root, so `images/` is found):
+
+```
+javac -d bin src/*.java
+java -cp bin myMain
+```
+
+> The program loads images using the relative path `images/...`, so it must be run with the project root as the working directory.
+
+## Running the tests
+
+In Eclipse: right-click the `test` folder → Run As → JUnit Test. The tests cover movement rules for each type, user control and its restrictions, returning to original behavior on deselection, wall handling, TAB selection and wrap-around, the factory, and key bindings.
+
+## Architecture
+
+The code follows Model-View-Controller.
+
+| Role | Classes |
+|------|---------|
+| Model | `Project-II-Final-Project`, `GameObject`, `Type_A/B/C/D_GameObject`, `SpriteSet`, `Direction` |
+| View | `GameView` (draws objects and the highlight) |
+| Controller | `GameController` (timer loop and key handling), `KeyBindings` |
+| Wiring | `GameWindow`, `myMain` |
+
+**Design patterns**
+- **Strategy:** `MovementStrategy` is implemented by `BounceStrategy`, `WanderStrategy`, `StationaryStrategy` and `UserControlStrategy`. Selecting or deselecting an object swaps which strategy it uses.
+- **Factory:** `GameObjectFactory.create(ObjectType, x, y)` builds the right subclass.
+
+**OOP pillars**
+- *Encapsulation:* all fields are private, and state changes only through methods that validate their input.
+- *Abstraction:* the abstract class `GameObject` and the interface `MovementStrategy`.
+- *Inheritance:* the four types extend `GameObject`, which holds the shared state and movement logic.
+- *Polymorphism:* the world, view and controller use only `GameObject` references, and `GameObject` uses only `MovementStrategy`.
+
+## UML class diagram
+
 ```mermaid
 classDiagram
     direction TB
@@ -108,7 +142,7 @@ classDiagram
         C
         D
     }
-    class GameWorld {
+    class Project-II-Final-Project {
         -objects : List~GameObject~
         -selectedIndex : int
         +add(GameObject)
@@ -142,16 +176,29 @@ classDiagram
     GameObject *-- "1" UserControlStrategy : user control
     GameObject *-- "1" SpriteSet
     GameObject ..> Direction
-    GameWorld o-- "*" GameObject
-    GameView --> GameWorld : reads
-    GameController --> GameWorld : updates
+    Project-II-Final-Project o-- "*" GameObject
+    GameView --> Project-II-Final-Project : reads
+    GameController --> Project-II-Final-Project : updates
     GameController --> GameView : repaints
     GameController ..> KeyBindings
     GameObjectFactory ..> GameObject : creates
     GameObjectFactory ..> ObjectType
     GameWindow *-- GameView
     GameWindow *-- GameController
-    myMain ..> GameWorld
+    myMain ..> Project-II-Final-Project
     myMain ..> GameObjectFactory
     myMain ..> GameWindow
 ```
+
+## Adding a new object type
+
+1. Add images to `images/` named `Type_E_<Up|Down|Left|Right>.png`.
+2. Create `Type_E_GameObject extends GameObject`, passing its images, an autonomous `MovementStrategy`, and the directions the user may use.
+3. Add a value to `ObjectType` and a case in `GameObjectFactory`.
+
+No changes are needed in the world, view or controller.
+
+## Notes
+
+- In the provided images, "Left" and "Right" in the file names are the reverse of the way the shapes point (`Type_C_Left.png` points right). `SpriteSet.fileSuffix` handles this in one place.
+- The file `Type_B__Up.png` (double underscore) was renamed to `Type_B_Up.png`.
